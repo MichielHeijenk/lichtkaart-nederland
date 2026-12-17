@@ -9,7 +9,7 @@ OpenStreetMap and Dutch open data into a ranked map of astrophotography spots on
 
 <!-- After the first run: add docs/screenshot.png and the GitHub Pages link here -->
 <!-- ![screenshot](docs/screenshot.png) -->
-<!-- **Live map:** https://<your-username>.github.io/lichtkaart-veluwe/ -->
+**Live map:** https://michielheijenk.github.io/lichtkaart-veluwe/
 
 
 ## Architecture
