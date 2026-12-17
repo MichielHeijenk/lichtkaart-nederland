@@ -10,7 +10,7 @@ Type your address and it shows the best spots within your driving time.
 
 <!-- After the first run: add docs/screenshot.png and the GitHub Pages link here -->
 <!-- ![screenshot](docs/screenshot.png) -->
-**Live map:** https://michielheijenk.github.io/lichtkaart-veluwe/
+**Live map:** https://michielheijenk.github.io/lichtkaart-nederland/
 
 
 ## Architecture
@@ -84,9 +84,34 @@ so a static page on GitHub Pages is enough. Times are free-flow (no traffic).
 
 ### Validation
 
-The model is checked against ground truth: the RIVM sky-quality station at **Radio Kootwijk**
-(Meetnet Hemelhelderheid Nederland, 2011–2014, median 0.57 mcd/m² ≈ 20.7 mag/arcsec² on moonless nights).
-See `sql/06_validation.sql` and the `validation` view.
+The model is checked against ground truth: the nine Sky Quality Meter stations of the RIVM
+*Meetnet Hemelhelderheid Nederland* (2011–2012). Measured value = median over the whole night without moonlight.
+
+| Station | Measured (mcd/m²) | Measured SQM | Model SQM | Model − measured (mag) |
+|---|---:|---:|---:|---:|
+| Schiermonnikoog | 0.30 | 21.39 | 21.81 | +0.42 |
+| Springendal | 0.45 | 20.95 | 21.26 | +0.31 |
+| Radio Kootwijk | 0.57 | 20.69 | 20.91 | +0.21 |
+| Arkemheen | 1.1 | 19.98 | 20.31 | +0.33 |
+| Cabauw | 1.9 | 19.39 | 19.70 | +0.31 |
+| Arnhem | 5.5 | 18.23 | 19.70 | +1.47 |
+| Utrecht | 13 | 17.30 | 18.76 | +1.46 |
+| Vlaardingen* | 14 | 17.22 | 17.62 | +0.40 |
+| Schipluiden | 24 | 16.63 | 16.01 | −0.62 |
+
+Correlation on a log scale over the 8 reliable stations: **r = 0.93**.
+
+- **Rural stations** (where you would go stargazing) follow the model closely, with a constant offset:
+  the model is 0.2–0.4 mag too dark. Part of that is expected: the measured medians include cloudy nights,
+  and clouds reflect city light back down.
+- **Urban stations** (Arnhem, Utrecht) are 1.5 mag brighter than modelled: at 500 m resolution Falchi smooths out
+  the street lights right next to the meter.
+- **Schipluiden** sits among greenhouses that light up after midnight; there the model is too bright.
+- \*The "whole night" row for Vlaardingen in the RIVM document is identical to Utrecht's and does not fit
+  Vlaardingen's own before/after-midnight values, so it is left out of the summary.
+
+The ranking is about relative darkness, so a constant offset does not change which spots come out on top.
+See `sql/06_validation.sql` and the views `validation` and `validation_summary`.
 
 ## Quickstart
 
@@ -131,7 +156,7 @@ tests/           grid convention, unit conversions, horizon, names
 | Natura 2000 (RVO, via PDOK) | Public domain |
 | Actueel Hoogtebestand Nederland AHN4 (Rijkswaterstaat, via PDOK WCS) | CC0 |
 | BRT Achtergrondkaart (© Kadaster, via PDOK) | see PDOK |
-| RIVM Meetnet Hemelhelderheid, station Radio Kootwijk | RIVM |
+| RIVM Meetnet Hemelhelderheid Nederland, "Kentallen" per station (rivm.nl/mhn) | RIVM |
 | PDOK Locatieserver (geocoding in the browser) | Public domain |
 | OSRM routing on OpenStreetMap data, hosted by FOSSGIS (routing.openstreetmap.de) | ODbL data, fair-use service |
 
@@ -142,14 +167,14 @@ Raw data is not included in this repository.
 - Falchi models 2015 light emissions; the switch to LED lighting since then is not in it.
 - The OSM land cover is a proxy for an open horizon; it does not model the horizon itself.
 - Many nature areas are closed at night or include quiet zones for wildlife. The map flags Natura 2000 but does not know opening hours.
-- The model is validated against one measuring station (Radio Kootwijk) so far.
+- Validation uses nine stations from 2011–2012; there are no public SQM measurements on the map's own car parks yet.
 
 ## Roadmap
 
 - [x] Horizon analysis with the AHN4 elevation model
 - [x] Driving time from any address (PDOK + OSRM, client-side)
 - [x] The whole country: land mask, OSM from PBF, rasterised land cover, vector tiles
-- [ ] Validation against more RIVM stations
+- [x] Validation against all nine RIVM stations
 - [ ] Search the best observing point within ~100 m of each car park
 - [ ] Change map: Falchi 2015 vs. latest Black Marble year
 - [ ] Night closures as a filter layer

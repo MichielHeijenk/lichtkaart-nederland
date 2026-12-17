@@ -161,11 +161,13 @@ def main() -> None:
         (OUT / old).unlink(missing_ok=True)
 
     validation = pd.read_sql("SELECT * FROM validation", engine)
+    validation_summary = pd.read_sql("SELECT * FROM validation_summary", engine)
     weights = pd.read_sql("SELECT factor, weight, description FROM score_weights ORDER BY weight DESC", engine)
     meta = {
         "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "counts": counts,
         "validation": json.loads(validation.to_json(orient="records")),
+        "validation_summary": json.loads(validation_summary.to_json(orient="records"))[0],
         "weights": json.loads(weights.to_json(orient="records")),
     }
     (OUT / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")

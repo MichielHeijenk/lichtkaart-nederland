@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-17T17:30:48+00:00",
+  "generated": "2026-12-17T18:39:26+00:00",
   "counts": {
     "cells": 144451,
     "natura2000": 207,
@@ -7,14 +7,111 @@
   },
   "validation": [
     {
+      "station": "Schiermonnikoog",
+      "reliable": true,
+      "measured_median_mcd": 0.3,
+      "measured_sqm": 21.39,
+      "model_total_mcd": 0.204,
+      "model_sqm": 21.81,
+      "ratio_model_vs_measured": 0.68,
+      "diff_mag": 0.42,
+      "note": "Nationaal Park, eendenkooi"
+    },
+    {
+      "station": "Springendal",
+      "reliable": true,
+      "measured_median_mcd": 0.45,
+      "measured_sqm": 20.95,
+      "model_total_mcd": 0.34,
+      "model_sqm": 21.26,
+      "ratio_model_vs_measured": 0.75,
+      "diff_mag": 0.31,
+      "note": "Natura 2000, Twente"
+    },
+    {
       "station": "Radio Kootwijk",
+      "reliable": true,
       "measured_median_mcd": 0.57,
       "measured_sqm": 20.69,
       "model_total_mcd": 0.468,
       "model_sqm": 20.91,
-      "ratio_model_vs_measured": 0.82
+      "ratio_model_vs_measured": 0.82,
+      "diff_mag": 0.21,
+      "note": "Natura 2000, Veluwe"
+    },
+    {
+      "station": "Arkemheen",
+      "reliable": true,
+      "measured_median_mcd": 1.1,
+      "measured_sqm": 19.98,
+      "model_total_mcd": 0.813,
+      "model_sqm": 20.31,
+      "ratio_model_vs_measured": 0.74,
+      "diff_mag": 0.33,
+      "note": "polder bij Nijkerk/Amersfoort"
+    },
+    {
+      "station": "Cabauw",
+      "reliable": true,
+      "measured_median_mcd": 1.9,
+      "measured_sqm": 19.39,
+      "model_total_mcd": 1.429,
+      "model_sqm": 19.7,
+      "ratio_model_vs_measured": 0.75,
+      "diff_mag": 0.31,
+      "note": "open land, KNMI-meetmast"
+    },
+    {
+      "station": "Arnhem",
+      "reliable": true,
+      "measured_median_mcd": 5.5,
+      "measured_sqm": 18.23,
+      "model_total_mcd": 1.425,
+      "model_sqm": 19.7,
+      "ratio_model_vs_measured": 0.26,
+      "diff_mag": 1.47,
+      "note": "rand woonwijk, nabij snelweg"
+    },
+    {
+      "station": "Utrecht",
+      "reliable": true,
+      "measured_median_mcd": 13.0,
+      "measured_sqm": 17.3,
+      "model_total_mcd": 3.374,
+      "model_sqm": 18.76,
+      "ratio_model_vs_measured": 0.26,
+      "diff_mag": 1.46,
+      "note": "rand stadscentrum"
+    },
+    {
+      "station": "Vlaardingen",
+      "reliable": false,
+      "measured_median_mcd": 14.0,
+      "measured_sqm": 17.22,
+      "model_total_mcd": 9.699,
+      "model_sqm": 17.62,
+      "ratio_model_vs_measured": 0.69,
+      "diff_mag": 0.4,
+      "note": "tabelwaarde lijkt gekopieerd van Utrecht; voor/na middernacht 27/25"
+    },
+    {
+      "station": "Schipluiden",
+      "reliable": true,
+      "measured_median_mcd": 24.0,
+      "measured_sqm": 16.63,
+      "model_total_mcd": 42.493,
+      "model_sqm": 16.01,
+      "ratio_model_vs_measured": 1.77,
+      "diff_mag": -0.62,
+      "note": "kassengebied, sterk wisselend"
     }
   ],
+  "validation_summary": {
+    "stations": 8,
+    "r_log": 0.93,
+    "median_ratio": 0.75,
+    "mean_abs_diff_mag": 0.64
+  },
   "weights": [
     {
       "factor": "darkness",

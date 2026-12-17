@@ -497,10 +497,15 @@ map.on("load", async () => {
   configureSlider();
   setupOrigin();
 
-  const v = meta?.validation?.[0];
-  if (v) {
+  const s = meta?.validation_summary;
+  if (s) {
+    // Rural stations only (measured < 2 mcd/m²): that is where people go stargazing
+    const rural = (meta.validation || []).filter((v) => v.reliable && v.measured_median_mcd < 2);
+    const off = rural.length
+      ? rural.reduce((a, v) => a + v.diff_mag, 0) / rural.length
+      : null;
     document.getElementById("validation").textContent =
-      `Validatie ${v.station}: model ${fmt(v.model_sqm)} vs. gemeten ${fmt(v.measured_sqm)} mag/arcsec² ` +
-      `(RIVM-meetnet, 2011–2014).`;
+      `Validatie tegen ${s.stations} RIVM-meetstations (2011–2012): correlatie ${fmt(s.r_log)}` +
+      (off !== null ? `; op het platteland toont het model gemiddeld ${fmt(off, 1)} mag te donker.` : ".");
   }
 });
