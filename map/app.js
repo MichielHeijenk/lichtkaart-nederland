@@ -84,13 +84,16 @@ function renderLegend(metric) {
     <div class="ticks"><span>${m.ticks[0]}</span><span>${m.ticks[1]}</span></div>`;
 }
 
-// What the map currently shows: colour metric, distance limit and spots toggle
-const state = { metric: "score", maxKm: Infinity, spotsOn: true };
+// What the map currently shows: colour metric, limits and spots toggle.
+// Without an origin the limit is straight-line km from central Apeldoorn (in the data);
+// with an origin it is driving minutes from that address (fetched in the browser).
+const state = { metric: "score", maxKm: Infinity, maxMin: Infinity, spotsOn: true, origin: null };
 const MAX_SPOTS = 10;
 
 function applyCellFilter() {
   const filters = ["all", ["!=", ["get", METRICS[state.metric].prop], null]];
-  if (Number.isFinite(state.maxKm)) {
+  // Travel times exist only for the car parks, not for 25,600 cells: no cell filter then
+  if (!state.origin && Number.isFinite(state.maxKm)) {
     filters.push(["<=", ["to-number", ["get", "dist_home_km"], 0], state.maxKm]);
   }
   map.setFilter("cells", filters);
@@ -114,7 +117,7 @@ function cellPopup(p) {
       <tr><td>Open terrein</td><td>${Math.round((p.open_frac ?? 0) * 100)}%</td></tr>
       <tr><td>Bos</td><td>${Math.round((p.forest_frac ?? 0) * 100)}%</td></tr>
       <tr><td>Parkeerplaats</td><td>${p.dist_parking ?? "–"} m</td></tr>
-      <tr><td>Afstand vanaf huis</td><td>${fmt(p.dist_home_km, 1)} km</td></tr>
+      <tr><td>Afstand tot centrum Apeldoorn</td><td>${fmt(p.dist_home_km, 1)} km</td></tr>
       <tr><td>Natura 2000</td><td>${p.in_natura2000 ? "ja" : "nee"}</td></tr>
     </table></div>`;
 }
@@ -149,7 +152,13 @@ function horizonSvg(profile) {
   </svg>`;
 }
 
-function spotPopup(p, n = p.rank) {
+// "23 min · 18,4 km" for a spot with a route, or a short reason without one
+function driveText(drive) {
+  if (drive === undefined) return null;
+  return drive ? `${drive.min} min · ${fmt(drive.km, 1)} km` : "geen route gevonden";
+}
+
+function spotPopup(p, n = p.rank, drive) {
   const nav = p.parking_lat
     ? `<p><a href="https://www.google.com/maps/dir/?api=1&destination=${p.parking_lat},${p.parking_lon}" target="_blank" rel="noopener">Route naar parkeerplaats ↗</a></p>`
     : "";
@@ -172,7 +181,9 @@ function spotPopup(p, n = p.rank) {
       <tr><td>Bortle (indicatie)</td><td>${fmt(p.bortle, 1)}</td></tr>
       ${horizonRows}
       <tr><td>${hasHorizon ? "Parkeerplaats ↔ donkerste cel" : "Lopen vanaf parkeerplaats"}</td><td>${p.dist_parking} m</td></tr>
-      <tr><td>Afstand vanaf huis</td><td>${fmt(p.dist_home_km, 1)} km</td></tr>
+      ${state.origin
+        ? `<tr><td>Rijden vanaf vertrekpunt</td><td>${driveText(drive)}</td></tr>`
+        : `<tr><td>Afstand tot centrum Apeldoorn</td><td>${fmt(p.dist_home_km, 1)} km</td></tr>`}
       <tr><td>Natura 2000</td><td>${p.in_natura2000 ? "ja, check openstelling" : "nee"}</td></tr>
     </table>${horizonBlock}${nav}</div>`;
 }
@@ -202,9 +213,8 @@ function addSpots(spots) {
 function renderSpots() {
   const list = document.getElementById("spots");
   list.innerHTML = "";
-  const visible = spotItems
-    .filter((it) => (it.p.dist_home_km ?? 0) <= state.maxKm)
-    .slice(0, MAX_SPOTS);
+  // Still sorted by score: the limit only decides which spots qualify
+  const visible = spotItems.filter(withinLimit).slice(0, MAX_SPOTS);
   const shown = new Set(visible);
 
   for (const it of spotItems) {
@@ -217,12 +227,13 @@ function renderSpots() {
     const n = i + 1;
     const p = it.p;
     it.marker.getElement().textContent = n;
-    it.popup.setHTML(spotPopup(p, n));
+    it.popup.setHTML(spotPopup(p, n, it.drive));
 
+    const where = state.origin ? (it.drive ? `${it.drive.min} min rijden` : "geen route") : `${fmt(p.dist_home_km, 1)} km`;
     const li = document.createElement("li");
     li.innerHTML = `<span class="rank">${n}</span>
       <span><span class="name">${p.name || p.parking_name || "Plek zonder naam"}</span><br>
-      <span class="meta">${p.sky_visible_pct != null ? `${p.sky_visible_pct}% hemel zichtbaar` : `${p.dist_parking} m lopen`} · ${fmt(p.dist_home_km, 1)} km</span></span>
+      <span class="meta">${p.sky_visible_pct != null ? `${p.sky_visible_pct}% hemel zichtbaar` : `${p.dist_parking} m lopen`} · ${where}</span></span>
       <span class="sqm">${fmt(p.sqm)}</span>`;
     li.addEventListener("click", () => {
       map.flyTo({ center: [it.lon, it.lat], zoom: 13 });
@@ -232,36 +243,190 @@ function renderSpots() {
   });
 
   if (!visible.length) {
-    list.innerHTML = `<li class="empty">Geen plekken binnen ${state.maxKm} km. Schuif de slider verder open.</li>`;
+    const limit = state.origin ? `${state.maxMin} min rijden` : `${state.maxKm} km`;
+    list.innerHTML = `<li class="empty">Geen plekken binnen ${limit}. Schuif de slider verder open.</li>`;
   }
 }
 
-function setupDistanceSlider(cells) {
-  const slider = document.getElementById("maxdist");
-  const label = document.getElementById("maxdist-value");
-  const maxData = Math.ceil(Math.max(...cells.features.map((f) => f.properties.dist_home_km ?? 0)));
-  if (!maxData) {
-    // Older export without distances: hide the slider instead of showing one that does nothing
-    slider.closest("section").hidden = true;
-    return;
+function withinLimit(it) {
+  if (!state.origin) return (it.p.dist_home_km ?? 0) <= state.maxKm;
+  if (state.maxMin === Infinity) return true; // "alles": also spots without a route
+  return it.drive != null && it.drive.min <= state.maxMin;
+}
+
+// localStorage can be blocked (private mode, strict settings): then just don't remember
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } },
+  remove: (k) => { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } },
+};
+
+// One slider, two modes. The top of the range comes from the data, so "alles" is always all.
+const SLIDER_MODES = {
+  km: {
+    stateKey: "maxKm", storeKey: "lichtkaart.maxKm", unit: "km",
+    title: "Maximale afstand vanaf centrum Apeldoorn",
+    hint: "Hemelsbreed gemeten. Vul hierboven een adres in voor reistijden. De lijst toont de 10 beste plekken binnen deze afstand.",
+  },
+  min: {
+    stateKey: "maxMin", storeKey: "lichtkaart.maxMin", unit: "min",
+    title: "Maximale reistijd met de auto",
+    hint: "Rijtijd zonder file naar de parkeerplaats (OSRM). De lijst toont de 10 beste plekken binnen deze tijd; de rastercellen worden niet gefilterd.",
+  },
+};
+const slider = { max: { km: 0, min: 0 } };
+
+function sliderMode() {
+  return state.origin ? "min" : "km";
+}
+
+// (Re)configure the slider for the current mode: after loading and whenever the origin changes
+function configureSlider() {
+  const input = document.getElementById("maxdist");
+  const mode = sliderMode();
+  const m = SLIDER_MODES[mode];
+  if (mode === "min") {
+    slider.max.min = Math.ceil(Math.max(0, ...spotItems.map((it) => it.drive?.min).filter(Number.isFinite)));
   }
-  slider.max = maxData;
-
-  // Remember the last setting for this browser (silently skipped if storage is blocked)
-  let saved = null;
-  try { saved = Number(localStorage.getItem("lichtkaart.maxKm")); } catch (e) { /* ignore */ }
-  slider.value = saved && saved >= Number(slider.min) && saved <= maxData ? saved : maxData;
-
-  const update = () => {
-    const v = Number(slider.value);
-    state.maxKm = v >= maxData ? Infinity : v;
-    label.textContent = v >= maxData ? `alles (${maxData} km)` : `${v} km`;
+  const max = slider.max[mode];
+  // No data for this mode (old export, or no routes at all): hide instead of a slider that does nothing
+  input.closest("section").hidden = !max;
+  if (!max) {
+    state[m.stateKey] = Infinity;
     applyCellFilter();
     renderSpots();
-    try { localStorage.setItem("lichtkaart.maxKm", String(v)); } catch (e) { /* ignore */ }
-  };
-  slider.addEventListener("input", update);
-  update();
+    return;
+  }
+  input.min = Math.min(5, max);
+  input.max = max;
+  const saved = Number(store.get(m.storeKey));
+  input.value = saved && saved >= Number(input.min) && saved <= max ? saved : max;
+  document.getElementById("maxdist-title").textContent = m.title;
+  document.getElementById("maxdist-hint").textContent = m.hint;
+  updateSlider();
+}
+
+function updateSlider() {
+  const input = document.getElementById("maxdist");
+  const mode = sliderMode();
+  const m = SLIDER_MODES[mode];
+  const max = slider.max[mode];
+  const v = Number(input.value);
+  state[m.stateKey] = v >= max ? Infinity : v;
+  document.getElementById("maxdist-value").textContent = v >= max ? `alles (${max} ${m.unit})` : `${v} ${m.unit}`;
+  applyCellFilter();
+  renderSpots();
+  store.set(m.storeKey, String(v));
+}
+
+function setupSlider(cells) {
+  slider.max.km = Math.ceil(Math.max(0, ...cells.features.map((f) => f.properties.dist_home_km ?? 0)));
+  document.getElementById("maxdist").addEventListener("input", updateSlider);
+  configureSlider();
+}
+
+// --- Travel time from an address the visitor types ------------------------
+// Everything happens in the browser: this static site has no server and stores nothing.
+// Geocoding: PDOK Locatieserver. Routing: the OSRM "table" service hosted by FOSSGIS.
+// Both need no API key, so there is nothing secret in this public code.
+const GEOCODE_URL = "https://api.pdok.nl/bzk/locatieserver/search/v3_1/free";
+const OSRM_TABLE_URL = "https://routing.openstreetmap.de/routed-car/table/v1/driving/";
+const ORIGIN_KEY = "lichtkaart.origin";
+let originMarker = null;
+
+// Address, postcode, street or place -> { label, lon, lat }, or null if nothing matches
+async function geocode(query) {
+  const params = new URLSearchParams({
+    q: query,
+    rows: "1",
+    fl: "weergavenaam,centroide_ll",
+    fq: "type:(adres OR postcode OR weg OR woonplaats)",
+  });
+  const doc = (await loadJSON(`${GEOCODE_URL}?${params}`)).response?.docs?.[0];
+  const m = doc && /POINT\(([-\d.]+) ([-\d.]+)\)/.exec(doc.centroide_ll);
+  return m ? { label: doc.weergavenaam, lon: Number(m[1]), lat: Number(m[2]) } : null;
+}
+
+// One request for all spots: a 1 x N matrix from the origin to every car park.
+// Returns a drive time per spot ({ min, km }, or null if OSRM finds no route).
+async function fetchDriveTimes(origin) {
+  const points = [[origin.lon, origin.lat], ...spotItems.map((it) => [it.p.parking_lon ?? it.lon, it.p.parking_lat ?? it.lat])];
+  const coords = points.map(([lon, lat]) => `${lon.toFixed(5)},${lat.toFixed(5)}`).join(";");
+  const data = await loadJSON(`${OSRM_TABLE_URL}${coords}?sources=0&annotations=duration,distance`);
+  if (data.code !== "Ok") throw new Error(data.message || data.code);
+  return spotItems.map((_, k) => {
+    const seconds = data.durations[0][k + 1];
+    const metres = data.distances[0][k + 1];
+    return seconds == null ? null : { min: Math.round(seconds / 60), km: metres / 1000 };
+  });
+}
+
+function setOriginStatus(text, isError = false) {
+  const el = document.getElementById("origin-status");
+  el.textContent = text; // textContent, not innerHTML: the label comes from an outside service
+  el.classList.toggle("error", isError);
+}
+
+async function setOrigin(query) {
+  const button = document.querySelector("#origin-form button");
+  button.disabled = true;
+  try {
+    setOriginStatus("Adres zoeken…");
+    const origin = await geocode(query);
+    if (!origin) {
+      setOriginStatus(`Geen adres gevonden voor "${query}". Probeer straat + plaats of een postcode.`, true);
+      return;
+    }
+    setOriginStatus(`Reistijden berekenen vanaf ${origin.label}…`);
+    const drives = await fetchDriveTimes(origin);
+
+    // Only change the map once both requests worked
+    spotItems.forEach((it, k) => (it.drive = drives[k]));
+    state.origin = origin;
+    if (!originMarker) {
+      const el = document.createElement("div");
+      el.className = "origin-marker";
+      el.title = "Vertrekpunt";
+      originMarker = new maplibregl.Marker({ element: el });
+    }
+    originMarker.setLngLat([origin.lon, origin.lat]).addTo(map);
+    const routed = drives.filter(Boolean).length;
+    setOriginStatus(`Vanaf ${origin.label}. Reistijd gevonden voor ${routed} van ${drives.length} plekken.`);
+    document.getElementById("origin-clear").hidden = false;
+    store.set(ORIGIN_KEY, query); // only in this browser, so the next visit starts from here
+    configureSlider();
+  } catch (err) {
+    console.error(err);
+    setOriginStatus("Reistijden ophalen lukte niet (PDOK of de routeservice is even niet bereikbaar). Probeer het later opnieuw.", true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function clearOrigin() {
+  state.origin = null;
+  spotItems.forEach((it) => delete it.drive);
+  originMarker?.remove();
+  store.remove(ORIGIN_KEY);
+  document.getElementById("origin-input").value = "";
+  document.getElementById("origin-clear").hidden = true;
+  setOriginStatus("Vul een adres in om de reistijd met de auto naar elke plek te zien.");
+  configureSlider();
+}
+
+function setupOrigin() {
+  const input = document.getElementById("origin-input");
+  document.getElementById("origin-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const query = input.value.trim();
+    if (query) setOrigin(query);
+  });
+  document.getElementById("origin-clear").addEventListener("click", clearOrigin);
+  const saved = store.get(ORIGIN_KEY);
+  if (saved) {
+    input.value = saved;
+    setOrigin(saved);
+  }
 }
 
 function toggleLayer(checkboxId, layerIds) {
@@ -308,7 +473,8 @@ map.on("load", async () => {
   toggleLayer("toggle-cells", ["cells"]);
   toggleLayer("toggle-natura", ["natura-line"]);
   addSpots(spots);
-  setupDistanceSlider(cells);
+  setupSlider(cells);
+  setupOrigin();
 
   const v = meta?.validation?.[0];
   if (v) {

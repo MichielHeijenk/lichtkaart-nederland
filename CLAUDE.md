@@ -72,7 +72,8 @@ python -m pytest                  # 16 tests, alleen numpy nodig
 - **AHN-nodata** is een enorm float-getal: filteren (>1000 of <−100 → NaN).
 - **PostgreSQL `round(x, n)`** werkt alleen op `numeric`: altijd `::numeric` casten (eerder bug in export).
 - **Privacy:** `HOME_X/HOME_Y` staan op het centrum van Apeldoorn. Zet geen echt huisadres in gecommitte bestanden; de kaart bevat alleen afstanden.
-- **Kaart:** afstandsslider (hemelsbreed) toont de 10 beste plekken binnen X km; popups hebben een polair horizondiagram.
+- **Kaart:** afstandsslider (hemelsbreed vanaf centrum) toont de 10 beste plekken binnen X km; popups hebben een polair horizondiagram.
+- **Reistijd (client-side, in `map/app.js`):** bezoeker typt een adres → PDOK Locatieserver `/free` → OSRM `table` (FOSSGIS, `routing.openstreetmap.de/routed-car`, géén API-sleutel) → 1×60 matrix. Slider schakelt dan naar minuten; rastercellen worden in die modus niet gefilterd. Laatste adres alleen in de localStorage van de bezoeker. Bewust gekozen boven openrouteservice: een sleutel zou in de openbare site staan. Geen Python/SQL-stap nodig.
 
 ## Licenties
 
@@ -80,6 +81,6 @@ Code MIT. Falchi CC BY-NC 4.0 (niet-commercieel, naamsvermelding). OSM ODbL. PDO
 
 ## Volgende stappen (gekozen door Michiel)
 
-1. **Reistijd i.p.v. hemelsbrede afstand** (optie 4): openrouteservice (gratis API-sleutel nodig, in `.env` als `ORS_API_KEY`, nooit committen). Idee: matrix-API vanaf huis naar de 60 parkeerplaatsen, kolom `drive_min`, slider in minuten, eventueel isochronen-laag (20/30/45 min).
+1. ~~Reistijd~~: gedaan (2026-12-17), zie "Reistijd" hierboven. Eventueel later: isochronen-laag (vergt ORS of Valhalla).
 2. Daarna mogelijk: nachtplanner (Open-Meteo bewolking + maanfase, client-side), toegangsbeperkingen uitsluiten, Black Marble meerdere jaren, orchestratie met Prefect/Dagster, beste waarneempunt binnen 100 m van de parkeerplaats.
-3. Git: repo initialiseren als dat nog niet gebeurd is, publiceren op GitHub, Pages aanzetten (workflow in `.github/workflows/pages.yml`: draait eerst de tests, publiceert dan `map/`; branch `main`).
+3. ~~Git/GitHub/Pages~~: gedaan. Repo `MichielHeijenk/lichtkaart-veluwe` (openbaar), live op https://michielheijenk.github.io/lichtkaart-veluwe/. Elke push naar `main` draait tests en publiceert `map/` (`.github/workflows/pages.yml`).

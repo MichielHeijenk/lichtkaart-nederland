@@ -57,6 +57,14 @@ where you can usually stand at night even when the nature area is closed.
 
 The ray casting is pure numpy (`lichtkaart/horizon.py`) and unit-tested on synthetic terrain.
 
+### Travel time from your own address
+
+Visitors type an address, postcode or place in the map. The browser geocodes it with the
+PDOK Locatieserver and asks the OSRM table service (hosted by FOSSGIS) for a 1 × 60 matrix:
+driving time and road distance to every candidate car park, in a single request.
+The distance slider then switches to minutes. Nothing is stored by the site and no API key is needed,
+so a static page on GitHub Pages is enough. Times are free-flow (no traffic).
+
 ### Validation
 
 The model is checked against ground truth: the RIVM sky-quality station at **Radio Kootwijk**
@@ -102,6 +110,8 @@ tests/           grid convention and unit conversions
 | Actueel Hoogtebestand Nederland AHN4 (Rijkswaterstaat, via PDOK WCS) | CC0 |
 | BRT Achtergrondkaart (© Kadaster, via PDOK) | see PDOK |
 | RIVM Meetnet Hemelhelderheid, station Radio Kootwijk | RIVM |
+| PDOK Locatieserver (geocoding in the browser) | Public domain |
+| OSRM routing on OpenStreetMap data, hosted by FOSSGIS (routing.openstreetmap.de) | ODbL data, fair-use service |
 
 Raw data is not included in this repository.
 
@@ -114,6 +124,7 @@ Raw data is not included in this repository.
 ## Roadmap
 
 - [x] Horizon analysis with the AHN4 elevation model
+- [x] Driving time from any address (PDOK + OSRM, client-side)
 - [ ] Search the best observing point within ~100 m of each car park
 - [ ] Change map: Falchi 2015 vs. latest Black Marble year
 - [ ] Night closures as a filter layer

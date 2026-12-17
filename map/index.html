@@ -21,9 +21,23 @@
     </section>
 
     <section>
-      <label for="maxdist">Maximale afstand vanaf huis: <strong id="maxdist-value">alles</strong></label>
+      <form id="origin-form">
+        <label for="origin-input">Vertrekpunt: adres, postcode of plaats</label>
+        <div class="origin-row">
+          <input type="search" id="origin-input" placeholder="bijv. Marktplein, Apeldoorn" autocomplete="street-address">
+          <button type="submit">Reistijd</button>
+        </div>
+      </form>
+      <p class="hint" id="origin-status">Vul een adres in om de reistijd met de auto naar elke plek te zien.
+        Het adres gaat alleen naar PDOK (zoeken) en OSRM (routes); deze site slaat niets op.</p>
+      <button type="button" id="origin-clear" class="link" hidden>Vertrekpunt wissen</button>
+    </section>
+
+    <section>
+      <label for="maxdist"><span id="maxdist-title">Maximale afstand vanaf centrum Apeldoorn</span>:
+        <strong id="maxdist-value">alles</strong></label>
       <input type="range" id="maxdist" min="5" max="60" step="1" value="60">
-      <p class="hint">Hemelsbreed gemeten. De lijst toont de 10 beste plekken binnen deze afstand.</p>
+      <p class="hint" id="maxdist-hint"></p>
     </section>
 
     <section class="toggles">
@@ -43,7 +57,8 @@
         Check altijd de openstelling voordat je gaat.</p>
       <p class="credits">
         Data: Falchi et al. 2016 (CC BY-NC 4.0) · NASA Black Marble ·
-        © OpenStreetMap-bijdragers · Natura 2000: RVO/PDOK · Achtergrond: © Kadaster/PDOK
+        © OpenStreetMap-bijdragers · Natura 2000: RVO/PDOK · Achtergrond: © Kadaster/PDOK ·
+        Adressen: PDOK Locatieserver · Routes: OSRM via FOSSGIS (routing.openstreetmap.de)
       </p>
     </footer>
   </aside>
