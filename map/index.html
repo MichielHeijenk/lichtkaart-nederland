@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lichtkaart Veluwe: donkere plekken voor astrofotografie</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside id="panel">
+    <header>
+      <h1>Lichtkaart Veluwe</h1>
+      <p class="sub">De donkerste, bereikbare plekken rond Apeldoorn voor astrofotografie.</p>
+    </header>
+
+    <section>
+      <label for="metric">Kleur de kaart op</label>
+      <select id="metric"></select>
+      <div id="legend"></div>
+    </section>
+
+    <section>
+      <label for="maxdist">Maximale afstand vanaf huis: <strong id="maxdist-value">alles</strong></label>
+      <input type="range" id="maxdist" min="5" max="60" step="1" value="60">
+      <p class="hint">Hemelsbreed gemeten. De lijst toont de 10 beste plekken binnen deze afstand.</p>
+    </section>
+
+    <section class="toggles">
+      <label><input type="checkbox" id="toggle-cells" checked> Rastercellen</label>
+      <label><input type="checkbox" id="toggle-natura" checked> Natura 2000</label>
+      <label><input type="checkbox" id="toggle-spots" checked> Topplekken</label>
+    </section>
+
+    <section>
+      <h2>Topplekken</h2>
+      <ol id="spots"></ol>
+    </section>
+
+    <footer>
+      <p id="validation"></p>
+      <p class="warn">Veel natuurgebieden zijn 's nachts gesloten of hebben wildrustgebieden.
+        Check altijd de openstelling voordat je gaat.</p>
+      <p class="credits">
+        Data: Falchi et al. 2016 (CC BY-NC 4.0) · NASA Black Marble ·
+        © OpenStreetMap-bijdragers · Natura 2000: RVO/PDOK · Achtergrond: © Kadaster/PDOK
+      </p>
+    </footer>
+  </aside>
+
+  <main id="map"></main>
+  <div id="error" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

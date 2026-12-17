@@ -1,0 +1,16 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Ruwe data is groot en heeft eigen licenties: niet committen
+data/raw/*
+!data/raw/.gitkeep
+
+# osmnx-cache en AHN-uitsneden
+cache/
+data/ahn_cache/
+data/geocode_cache.json
+
+# map/data/*.geojson WEL committen: GitHub Pages serveert die

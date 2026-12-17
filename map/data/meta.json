@@ -1,0 +1,50 @@
+{
+  "generated": "2026-12-17T15:58:29+00:00",
+  "counts": {
+    "cells": 25600,
+    "top_spots": 60,
+    "natura2000": 21
+  },
+  "validation": [
+    {
+      "station": "Radio Kootwijk",
+      "measured_median_mcd": 0.57,
+      "measured_sqm": 20.69,
+      "model_total_mcd": 0.466,
+      "model_sqm": 20.91,
+      "ratio_model_vs_measured": 0.82
+    }
+  ],
+  "weights": [
+    {
+      "factor": "darkness",
+      "weight": 0.45,
+      "description": "Hemelhelderheid (Falchi): hoe donker de hele hemel is"
+    },
+    {
+      "factor": "horizon",
+      "weight": 0.25,
+      "description": "Vrije horizon vanaf de parkeerplaats (AHN4), vooral naar het zuiden"
+    },
+    {
+      "factor": "local_dark",
+      "weight": 0.15,
+      "description": "Weinig directe lichtbronnen in de cel (Black Marble)"
+    },
+    {
+      "factor": "access",
+      "weight": 0.15,
+      "description": "Dichtbij een openbare parkeerplaats"
+    },
+    {
+      "factor": "open",
+      "weight": 0.15,
+      "description": "Open terrein (heide, grasland, akker) in plaats van bos"
+    },
+    {
+      "factor": "nearby",
+      "weight": 0.1,
+      "description": "Dichtbij huis"
+    }
+  ]
+}
