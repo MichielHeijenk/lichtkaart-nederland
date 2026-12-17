@@ -1,4 +1,4 @@
-# Lichtkaart Veluwe: pipeline for Linux/macOS (and CI).
+# Lichtkaart Nederland: pipeline for Linux/macOS (and CI).
 # On Windows without make, use the PowerShell commands in CLAUDE.md / BOUWGIDS.md.
 #
 #   make all     -> start PostGIS, ingest, analyse, validate, export
@@ -13,21 +13,22 @@ endif
 PYTHON ?= python
 PSQL   := docker compose exec -T db psql -v ON_ERROR_STOP=1 -U $(POSTGRES_USER) -d $(POSTGRES_DB)
 
-# Grid derived from centre, radius and cell size, so it always matches .env
-XMIN := $(shell echo $$(( $(CENTER_X) - $(RADIUS_M) )))
-YMIN := $(shell echo $$(( $(CENTER_Y) - $(RADIUS_M) )))
-NX   := $(shell echo $$(( 2 * $(RADIUS_M) / $(CELL_M) )))
-NY   := $(NX)
+# Grid derived from the bounding box and cell size in .env, so it always matches Python
+NX := $(shell echo $$(( ($(XMAX) - $(XMIN)) / $(CELL_M) )))
+NY := $(shell echo $$(( ($(YMAX) - $(YMIN)) / $(CELL_M) )))
 
-SQL_VARS := -v xmin=$(XMIN) -v ymin=$(YMIN) -v cell=$(CELL_M) -v nx=$(NX) -v ny=$(NY) \
-            -v home_x=$(HOME_X) -v home_y=$(HOME_Y) -v radius=$(RADIUS_M)
+SQL_VARS := -v xmin=$(XMIN) -v ymin=$(YMIN) -v cell=$(CELL_M) -v nx=$(NX) -v ny=$(NY)
 
 ANALYSIS_SQL := 02_cells 03_features 04_score 05_top_spots
 
-.PHONY: all up down psql init ingest falchi blackmarble osm natura2000 \
+.PHONY: all up down psql tools init boundary ingest falchi blackmarble osm natura2000 \
         sql validate horizon names export rescore serve test clean-db
 
-all: up init ingest sql validate horizon export
+all: up tools init ingest sql validate horizon export
+
+# Docker image with osmium and tippecanoe (used by ingest.osm and the export)
+tools:
+	docker build -q -t lichtkaart-tools tools
 
 # --- Database --------------------------------------------------------------
 
@@ -40,8 +41,10 @@ down:
 psql:
 	docker compose exec db psql -U $(POSTGRES_USER) -d $(POSTGRES_DB)
 
+# Land mask first: the grid keeps only cells on land
 init: up
 	$(PSQL) -f /sql/00_setup.sql
+	$(PYTHON) -m ingest.boundary
 	$(PSQL) $(SQL_VARS) -f /sql/01_grid.sql
 
 # Removes the database volume: everything has to be ingested again
@@ -90,8 +93,9 @@ rescore: sql horizon export
 export:
 	$(PYTHON) -m export.export_geojson
 
+# Not http.server: the PMTiles file needs HTTP range requests
 serve:
-	$(PYTHON) -m http.server 8000 -d map
+	$(PYTHON) -m export.serve 8000
 
 test:
 	$(PYTHON) -m pytest

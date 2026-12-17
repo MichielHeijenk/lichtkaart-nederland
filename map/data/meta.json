@@ -1,16 +1,16 @@
 {
-  "generated": "2026-12-17T15:58:29+00:00",
+  "generated": "2026-12-17T17:30:48+00:00",
   "counts": {
-    "cells": 25600,
-    "top_spots": 60,
-    "natura2000": 21
+    "cells": 144451,
+    "natura2000": 207,
+    "top_spots": 1000
   },
   "validation": [
     {
       "station": "Radio Kootwijk",
       "measured_median_mcd": 0.57,
       "measured_sqm": 20.69,
-      "model_total_mcd": 0.466,
+      "model_total_mcd": 0.468,
       "model_sqm": 20.91,
       "ratio_model_vs_measured": 0.82
     }
@@ -40,11 +40,6 @@
       "factor": "open",
       "weight": 0.15,
       "description": "Open terrein (heide, grasland, akker) in plaats van bos"
-    },
-    {
-      "factor": "nearby",
-      "weight": 0.1,
-      "description": "Dichtbij huis"
     }
   ]
 }

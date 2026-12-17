@@ -40,7 +40,29 @@ def test_raster_pixel_matches_sql_cell(grid):
             assert grid.ymin + j[0] * grid.cell == px_bottom
 
 
-def test_get_grid_from_env(monkeypatch):
+@pytest.fixture
+def no_bbox(monkeypatch):
+    """Empty bbox settings, so a local .env with XMIN.. cannot take over."""
+    for key in ("XMIN", "YMIN", "XMAX", "YMAX"):
+        monkeypatch.setenv(key, "")
+
+
+def test_get_grid_from_bbox(monkeypatch):
+    for key, value in {"XMIN": "10000", "YMIN": "305000", "XMAX": "280000", "YMAX": "625000", "CELL_M": "500"}.items():
+        monkeypatch.setenv(key, value)
+    g = get_grid()
+    assert (g.nx, g.ny) == (540, 640)
+    assert g.bounds == (10000, 305000, 280000, 625000)
+
+
+def test_get_grid_bbox_must_align(monkeypatch):
+    for key, value in {"XMIN": "10100", "YMIN": "305000", "XMAX": "280000", "YMAX": "625000", "CELL_M": "500"}.items():
+        monkeypatch.setenv(key, value)
+    with pytest.raises(ValueError):
+        get_grid()
+
+
+def test_get_grid_from_env(monkeypatch, no_bbox):
     monkeypatch.setenv("CENTER_X", "194800")
     monkeypatch.setenv("CENTER_Y", "469200")
     monkeypatch.setenv("RADIUS_M", "40000")
@@ -50,7 +72,7 @@ def test_get_grid_from_env(monkeypatch):
     assert g.xmin == 154800 and g.ymax == 509200
 
 
-def test_get_grid_rejects_uneven_cells(monkeypatch):
+def test_get_grid_rejects_uneven_cells(monkeypatch, no_bbox):
     monkeypatch.setenv("CENTER_X", "194800")
     monkeypatch.setenv("CENTER_Y", "469200")
     monkeypatch.setenv("RADIUS_M", "40000")

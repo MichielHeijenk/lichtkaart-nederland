@@ -1,4 +1,6 @@
 .env
+.env.*
+!.env.example
 .venv/
 __pycache__/
 *.pyc
@@ -12,5 +14,8 @@ data/raw/*
 cache/
 data/ahn_cache/
 data/geocode_cache.json
+
+# Intermediate files (filtered OSM, tile input)
+data/work/
 
 # map/data/*.geojson WEL committen: GitHub Pages serveert die

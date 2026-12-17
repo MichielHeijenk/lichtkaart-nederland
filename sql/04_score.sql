@@ -1,5 +1,7 @@
 -- 04_score: combine the factors into one score from 0 to 1.
--- Variables: :radius
+--
+-- National version: the score is about the spot itself. "Close to home" is no longer
+-- a factor; visitors set their own origin in the map and filter on driving time.
 --
 -- Each factor is scaled to 0..1 (1 = good). The score is a weighted average.
 -- The weights live in a table, so you can tune them without editing this file:
@@ -16,9 +18,11 @@ INSERT INTO score_weights (factor, weight, description) VALUES
     ('darkness',   0.45, 'Hemelhelderheid (Falchi): hoe donker de hele hemel is'),
     ('local_dark', 0.15, 'Weinig directe lichtbronnen in de cel (Black Marble)'),
     ('access',     0.15, 'Dichtbij een openbare parkeerplaats'),
-    ('open',       0.15, 'Open terrein (heide, grasland, akker) in plaats van bos'),
-    ('nearby',     0.10, 'Dichtbij huis')
+    ('open',       0.15, 'Open terrein (heide, grasland, akker) in plaats van bos')
 ON CONFLICT (factor) DO NOTHING;
+
+-- Left over from the Apeldoorn version
+DELETE FROM score_weights WHERE factor = 'nearby';
 
 DROP MATERIALIZED VIEW IF EXISTS cell_scores CASCADE;
 
@@ -28,8 +32,7 @@ WITH w AS (
         COALESCE(MAX(weight) FILTER (WHERE factor = 'darkness'),   0) AS w_darkness,
         COALESCE(MAX(weight) FILTER (WHERE factor = 'local_dark'), 0) AS w_local_dark,
         COALESCE(MAX(weight) FILTER (WHERE factor = 'access'),     0) AS w_access,
-        COALESCE(MAX(weight) FILTER (WHERE factor = 'open'),       0) AS w_open,
-        COALESCE(MAX(weight) FILTER (WHERE factor = 'nearby'),     0) AS w_nearby
+        COALESCE(MAX(weight) FILTER (WHERE factor = 'open'),       0) AS w_open
     FROM score_weights
 ),
 -- Scale on the 5th-95th percentile, so a few extreme cells do not squash the rest
@@ -56,7 +59,6 @@ factors AS (
         f.open_frac,
         f.forest_frac,
         f.in_natura2000,
-        f.dist_home_m,
         -- Higher SQM = darker sky = better
         LEAST(1, GREATEST(0,
             (c.sqm_mag - s.sqm_p05) / NULLIF(s.sqm_p95 - s.sqm_p05, 0)
@@ -68,8 +70,7 @@ factors AS (
         )), 0.5) AS f_local_dark,
         -- 1 at the parking, 0 from 1.5 km (you are carrying a telescope)
         COALESCE(GREATEST(0, 1 - f.dist_parking_m / 1500.0), 0) AS f_access,
-        f.open_frac AS f_open,
-        GREATEST(0, 1 - f.dist_home_m / :radius) AS f_nearby
+        f.open_frac AS f_open
     FROM cells c
     JOIN cell_features f USING (cell_id)
     CROSS JOIN stats s
@@ -80,8 +81,7 @@ SELECT
      + w.w_local_dark * fa.f_local_dark
      + w.w_access     * fa.f_access
      + w.w_open       * fa.f_open
-     + w.w_nearby     * fa.f_nearby
-    ) / NULLIF(w.w_darkness + w.w_local_dark + w.w_access + w.w_open + w.w_nearby, 0) AS score
+    ) / NULLIF(w.w_darkness + w.w_local_dark + w.w_access + w.w_open, 0) AS score
 FROM factors fa
 CROSS JOIN w;
 

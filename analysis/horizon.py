@@ -17,7 +17,10 @@ Run: python -m analysis.horizon
 from __future__ import annotations
 
 import math
+import os
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import numpy as np
 import psycopg
@@ -30,6 +33,7 @@ from lichtkaart.horizon import RasterWindow, horizon_metrics, horizon_profile, o
 WCS_URL = "https://service.pdok.nl/rws/ahn/wcs/v1_0"
 CACHE = ROOT / "data" / "ahn_cache"
 RES = 0.5
+WORKERS = 4
 
 
 def fetch_ahn(coverage: str, x: float, y: float, half: float) -> RasterWindow:
@@ -55,7 +59,11 @@ def fetch_ahn(coverage: str, x: float, y: float, half: float) -> RasterWindow:
         resp.raise_for_status()
         if "tiff" not in resp.headers.get("Content-Type", ""):
             raise RuntimeError(f"WCS gaf geen GeoTIFF terug: {resp.text[:300]}")
-        path.write_bytes(resp.content)
+        # Threads may fetch the same cut-out (two candidates sharing a car park):
+        # write to a private temp file, then rename in one step.
+        tmp = path.with_name(f"{path.name}.{threading.get_ident()}.part")
+        tmp.write_bytes(resp.content)
+        os.replace(tmp, path)
 
     with rasterio.open(path) as src:
         data = src.read(1).astype("float64")
@@ -122,28 +130,35 @@ def main() -> None:
         ).fetchall()
     print(f"{len(candidates)} kandidaten, straal {radius:.0f} m, ooghoogte {eye} m")
 
+    def analyse(cell_id: int, x: float, y: float):
+        surface = fetch_ahn("dsm_05m", x, y, radius + 5)
+        terrain = fetch_ahn("dtm_05m", x, y, 10)
+        z_obs = observer_height(terrain, surface, x, y, eye=eye)
+        az, alt = horizon_profile(surface, x, y, z_obs, radius=radius)
+        return z_obs, az, alt
+
     rows: list[dict] = []
     profiles: list[tuple[int, float, float]] = []
-    for n, (cell_id, x, y, name) in enumerate(candidates, start=1):
-        t0 = time.time()
-        try:
-            surface = fetch_ahn("dsm_05m", x, y, radius + 5)
-            terrain = fetch_ahn("dtm_05m", x, y, 10)
-            z_obs = observer_height(terrain, surface, x, y, eye=eye)
-            az, alt = horizon_profile(surface, x, y, z_obs, radius=radius)
-        except Exception as exc:  # one failing spot should not stop the rest
-            print(f"[{n:2d}] cel {cell_id}: overgeslagen ({exc})")
-            continue
-
-        m = horizon_metrics(az, alt)
-        rows.append({"cell_id": cell_id, "z_obs": z_obs, "radius_m": radius, **m})
-        profiles.extend((cell_id, float(a), float(h)) for a, h in zip(az, alt))
-        print(
-            f"[{n:2d}] cel {cell_id} {name or '(geen naam)'}: "
-            f"{m['sky_visible_frac']:.0%} hemel zichtbaar, "
-            f"horizon zuid {m['horizon_south_deg']:.1f}°, "
-            f"max {m['horizon_max_deg']:.1f}° ({time.time() - t0:.1f}s)"
-        )
+    t_start = time.time()
+    # Downloads dominate, so a few in parallel help a lot. 4 is polite to the free PDOK service.
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        futures = {pool.submit(analyse, cid, x, y): (cid, name) for cid, x, y, name in candidates}
+        for n, fut in enumerate(as_completed(futures), start=1):
+            cell_id, name = futures[fut]
+            try:
+                z_obs, az, alt = fut.result()
+            except Exception as exc:  # one failing spot should not stop the rest
+                print(f"[{n:4d}/{len(candidates)}] cel {cell_id}: overgeslagen ({exc})")
+                continue
+            m = horizon_metrics(az, alt)
+            rows.append({"cell_id": cell_id, "z_obs": z_obs, "radius_m": radius, **m})
+            profiles.extend((cell_id, float(a), float(h)) for a, h in zip(az, alt))
+            print(
+                f"[{n:4d}/{len(candidates)}] cel {cell_id} {name or '(geen naam)'}: "
+                f"{m['sky_visible_frac']:.0%} hemel zichtbaar, "
+                f"horizon zuid {m['horizon_south_deg']:.1f}° ({time.time() - t_start:.0f}s)",
+                flush=True,
+            )
 
     if not rows:
         raise SystemExit("Geen enkele horizon berekend; zie de meldingen hierboven.")

@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lichtkaart Veluwe: donkere plekken voor astrofotografie</title>
+  <title>Lichtkaart Nederland: donkere plekken voor astrofotografie</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <aside id="panel">
     <header>
-      <h1>Lichtkaart Veluwe</h1>
-      <p class="sub">De donkerste, bereikbare plekken rond Apeldoorn voor astrofotografie.</p>
+      <h1>Lichtkaart Nederland</h1>
+      <p class="sub">De donkerste, bereikbare plekken van Nederland voor astrofotografie.</p>
     </header>
 
     <section>
@@ -28,16 +28,15 @@
           <button type="submit">Reistijd</button>
         </div>
       </form>
-      <p class="hint" id="origin-status">Vul een adres in om de reistijd met de auto naar elke plek te zien.
+      <p class="hint" id="origin-status">Vul een adres in om de beste plekken binnen jouw reistijd te zien.
         Het adres gaat alleen naar PDOK (zoeken) en OSRM (routes); deze site slaat niets op.</p>
       <button type="button" id="origin-clear" class="link" hidden>Vertrekpunt wissen</button>
     </section>
 
-    <section>
-      <label for="maxdist"><span id="maxdist-title">Maximale afstand vanaf centrum Apeldoorn</span>:
-        <strong id="maxdist-value">alles</strong></label>
-      <input type="range" id="maxdist" min="5" max="60" step="1" value="60">
-      <p class="hint" id="maxdist-hint"></p>
+    <section hidden>
+      <label for="maxdist">Maximale reistijd met de auto: <strong id="maxdist-value">alles</strong></label>
+      <input type="range" id="maxdist" min="10" max="120" step="1" value="60">
+      <p class="hint">Rijtijd zonder file naar de parkeerplaats (OSRM). De lijst toont de 10 beste plekken binnen deze tijd.</p>
     </section>
 
     <section class="toggles">
@@ -47,7 +46,7 @@
     </section>
 
     <section>
-      <h2>Topplekken</h2>
+      <h2 id="spots-title">Beste plekken van Nederland</h2>
       <ol id="spots"></ol>
     </section>
 
@@ -57,7 +56,8 @@
         Check altijd de openstelling voordat je gaat.</p>
       <p class="credits">
         Data: Falchi et al. 2016 (CC BY-NC 4.0) · NASA Black Marble ·
-        © OpenStreetMap-bijdragers · Natura 2000: RVO/PDOK · Achtergrond: © Kadaster/PDOK ·
+        © OpenStreetMap-bijdragers · Natura 2000: RVO/PDOK · Landsgrens: CBS/PDOK · AHN4 ·
+        Achtergrond: © Kadaster/PDOK ·
         Adressen: PDOK Locatieserver · Routes: OSRM via FOSSGIS (routing.openstreetmap.de)
       </p>
     </footer>
@@ -67,6 +67,7 @@
   <div id="error" hidden></div>
 
   <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/dist/pmtiles.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

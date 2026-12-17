@@ -76,10 +76,23 @@ class Grid:
 
 
 def get_grid() -> Grid:
+    """The analysis grid from .env.
+
+    Either a bounding box (XMIN, YMIN, XMAX, YMAX: the whole country) or, as in the
+    first version of the project, a square around CENTER_X/CENTER_Y with RADIUS_M.
+    The bounding box wins when it is set.
+    """
+    cell = int(setting("CELL_M"))
+    load_env()
+    if all(os.environ.get(k) for k in ("XMIN", "YMIN", "XMAX", "YMAX")):
+        xmin, ymin, xmax, ymax = (int(setting(k)) for k in ("XMIN", "YMIN", "XMAX", "YMAX"))
+        if (xmax - xmin) % cell or (ymax - ymin) % cell or xmin % cell or ymin % cell:
+            raise ValueError("XMIN..YMAX moeten veelvouden van CELL_M zijn")
+        return Grid(xmin=xmin, ymin=ymin, cell=cell, nx=(xmax - xmin) // cell, ny=(ymax - ymin) // cell)
+
     cx = float(setting("CENTER_X"))
     cy = float(setting("CENTER_Y"))
     radius = int(setting("RADIUS_M"))
-    cell = int(setting("CELL_M"))
     if (2 * radius) % cell != 0:
         raise ValueError("2 * RADIUS_M moet deelbaar zijn door CELL_M")
     n = (2 * radius) // cell
